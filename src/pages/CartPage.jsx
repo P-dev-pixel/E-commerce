@@ -78,11 +78,79 @@ export default function CartPage() {
   const shipping = 199;
 
   const total = subtotal + shipping;
+  const totalProducts = cartItems.length;
+  const handleCheckout = async () => {
+  try {
+    const requestBody = {
+      totalAmount: subtotal,
+      cartItems: cartItems.map((item) => ({
+        productId: item.product_id,
+        quantity: item.quantity,
+        price: item.price_per_unit,
+      })),
+    };
 
-  const totalProducts = cartItems.reduce(
-    (acc, item) => acc + item.quantity,
-    0
-  );
+    // 1️⃣ Create order in backend
+    const response = await fetch(
+      "http://localhost:9090/api/payment/create",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify(requestBody),
+      }
+    );
+
+    if (!response.ok) throw new Error("Order creation failed");
+
+    const razorpayOrderId = await response.text();
+
+    // 2️⃣ Razorpay options
+    const options = {
+      key: "rzp_test_LqWBBDbgwot5lh", // Replace with YOUR key
+      amount: parseFloat(subtotal) * 100, // must be number
+      currency: "INR",
+      name: "SalesSavvy",
+      description: "Order Payment",
+      order_id: razorpayOrderId,
+
+      handler: async function (response) {
+        // 3️⃣ Verify payment in backend
+        const verifyResponse = await fetch(
+          "http://localhost:9090/api/payment/verify",
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            credentials: "include",
+            body: JSON.stringify({
+              razorpayOrderId: response.razorpay_order_id,
+              razorpayPaymentId: response.razorpay_payment_id,
+              razorpaySignature: response.razorpay_signature,
+            }),
+          }
+        );
+
+        if (verifyResponse.ok) {
+          alert("Payment Successful!");
+          navigate("/customerhome");
+        } else {
+          alert("Payment verification failed.");
+        }
+      },
+
+      theme: {
+        color: "#4f46e5", 
+      },
+    };
+
+    const rzp = new window.Razorpay(options);
+    rzp.open();
+
+  } catch (error) {
+    console.error("Checkout error:", error);
+    alert("Payment failed. Try again.");
+  }
+};
 
   if (!loading && cartItems.length === 0) {
     return (
@@ -249,7 +317,7 @@ export default function CartPage() {
             </div>
 
             <button
-              onClick={() => alert("Payment Integration Ready")}
+             onClick={handleCheckout}
               className="mt-6 w-full bg-indigo-600 text-white py-2.5 rounded-lg hover:bg-indigo-700 focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition"
             >
               Proceed to Checkout

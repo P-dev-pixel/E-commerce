@@ -32,7 +32,7 @@ export default function CustomModal({
             onClick={onClose}
             className="text-gray-500 hover:text-gray-700 text-sm"
           >
-            ✕
+          ✕ 
           </button>
         </div>
 

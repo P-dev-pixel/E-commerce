@@ -11,12 +11,10 @@ export default function CustomerHomePage() {
   const [cartError, setCartError] = useState(false);
   const [isCartLoading, setIsCartLoading] = useState(true);
 
-  useEffect(() => {
-    fetchProducts();
-    if (username) {
-      fetchCartCount();
-    }
-  }, [username]);
+useEffect(() => {
+  fetchProducts();
+  fetchCartCount();
+}, []);
 
   const fetchProducts = async (category = "") => {
     try {
@@ -44,10 +42,10 @@ export default function CustomerHomePage() {
   const fetchCartCount = async () => {
     setIsCartLoading(true);
     try {
-      const response = await fetch(
-        `http://localhost:9090/api/cart/items/count?username=${username}`,
-        { credentials: "include" }
-      );
+    const response = await fetch(
+  `http://localhost:9090/api/cart/items/count`,
+  { credentials: "include" }
+);
 
       const count = await response.json();
       setCartCount(count);
